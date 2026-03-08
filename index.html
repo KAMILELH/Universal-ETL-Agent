@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise AI Data Preprocessor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 text-gray-900 min-h-screen flex items-center justify-center p-6">
+
+    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-2xl border border-gray-200">
+        <h1 class="text-3xl font-bold mb-2 text-blue-600">Data Sanitization Agent</h1>
+        <p class="text-gray-600 mb-6">Upload raw CSV data to be processed and formatted by the Gemini NLP Engine.</p>
+
+        <input type="file" id="csvFile" accept=".csv" class="block w-full text-sm text-gray-600
+            file:mr-4 file:py-3 file:px-4 file:rounded-md file:border-0
+            file:text-sm file:font-semibold file:bg-blue-600 file:text-white
+            hover:file:bg-blue-700 cursor-pointer bg-gray-100 rounded-md mb-4 border border-gray-300" />
+
+        <button id="uploadBtn"
+            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded transition duration-200">
+            Sanitize Data Pipeline
+        </button>
+
+        <div class="mt-6">
+            <h3 class="text-sm uppercase tracking-widest text-gray-500 mb-2 font-semibold">API Output:</h3>
+            <pre id="outputConsole"
+                class="bg-gray-50 p-4 rounded-md text-gray-800 text-sm overflow-x-auto min-h-[150px] font-mono border border-gray-200">Awaiting file upload...</pre>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('uploadBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('csvFile');
+            const consoleOutput = document.getElementById('outputConsole');
+
+            // 1. Check if a file is selected
+            if (fileInput.files.length === 0) {
+                consoleOutput.innerText = "Error: Please select a CSV file first.";
+                return;
+            }
+
+            // 2. Prepare the payload (Must match the n8n 'data' key)
+            const formData = new FormData();
+            formData.append("data", fileInput.files[0]);
+
+            // 3. YOUR N8N WEBHOOK URL GOES HERE
+            const webhookUrl = "http://localhost:5678/webhook-test/dataCleaner";
+
+            // 4. Update UI to show processing state
+            consoleOutput.style.color = "#fbbf24"; // Yellow color
+            consoleOutput.innerText = "Connecting to n8n webhook...\nProcessing rows via Gemini Flash model...";
+
+            // 5. Fire the request to n8n
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error("n8n Server returned " + response.status);
+
+                // 6. Receive and format the clean data
+                const cleanedData = await response.json();
+                consoleOutput.style.color = "#4ade80"; // Green color
+                consoleOutput.innerText = JSON.stringify(cleanedData, null, 2);
+
+            } catch (error) {
+                consoleOutput.style.color = "#f87171"; // Red color
+                consoleOutput.innerText = "Connection Error: " + error.message + "\n\nDid you click 'Execute Workflow' in n8n?";
+            }
+        });
+    </script>
+</body>
+
+</html>

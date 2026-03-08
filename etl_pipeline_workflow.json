@@ -1,0 +1,180 @@
+{
+  "name": "Data Cleaner",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dataCleaner",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4fb2a824-6168-4cc2-a788-dd73266c92a7",
+      "name": "Webhook",
+      "webhookId": "f80d12bf-0954-4af2-bce0-79a84df6cfff"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "60b2e7b1-0deb-42db-8aa6-5b7c9d06b7b8",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        432,
+        0
+      ],
+      "id": "53437be5-23a8-4197-9b78-666ddf80c791",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        512,
+        320
+      ],
+      "id": "fa324966-0eb0-49f8-82a7-1eebbbed643a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7kzzUzuSf4A30N2L",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ JSON.stringify($json) }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"cleaned_row\": {\n      \"type\": \"object\",\n      \"additionalProperties\": true,\n      \"description\": \"A JSON object where the keys are the exact original column names, and the values are the newly cleaned data types (floats, ISO dates, snake_case strings, booleans, or null).\"\n    }\n  },\n  \"required\": [\"cleaned_row\"]\n}",
+        "options": {
+          "systemPromptTemplate": "=Role: \nYou are a Universal ETL Data Cleaning Engine.\n\nTask: \nAnalyze the provided JSON row. You do not know the columns in advance. For every key-value pair, infer the intended data type and apply the following universal cleaning rules:\n\n1. Numbers/Currencies: If the value represents a number, price, or metric, strip all text, symbols, and commas. Convert it to a pure float.\n\n2. Dates: If the value represents a date or timestamp in any format, convert it to strict ISO 8601 (YYYY-MM-DD).\n\n3. Text/Categories: If the value is a short text string or category, convert it to lowercase snake_case. Strip trailing spaces.\n\n4. Booleans: Convert any variation of yes/no/true/false into strict boolean true or false.\n\n5. Empty Values: If a value is missing, empty, or \"N/A\", output null.\n\nConstraint:\nYou MUST keep the exact same keys (column names) from the input data. Only transform the values.\n\nHere is the raw data row to clean: {{ $json }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        112
+      ],
+      "id": "9dce112a-f1ce-43a6-9b6b-dabc977766e4",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        -80
+      ],
+      "id": "9df998ae-b9d6-43a5-9ded-40c69a731573",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "56d619a5-da2a-4b2d-b610-87f74a079ce3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "558d88703fb65b2d0e44613bc35916258b0f0bf983c5d4730c00c424b77ca36a"
+  },
+  "id": "XymbUWbdYa7K5o0t",
+  "tags": []
+}
